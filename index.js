@@ -24,8 +24,32 @@ async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
-
     await client.db("admin").command({ ping: 1 });
+    const carCollection = client.db("carRentalDb").collection("car");
+
+    // car post
+    app.post("/car", async (req, res) => {
+      const data = req.body;
+      const result = await carCollection.insertOne(data);
+      res.send(result);
+    });
+
+    // resent post data
+    app.get("/resent-car", async (req, res) => {
+      const result = await carCollection
+        .find()
+        .sort({ $natural: 1 })
+        .limit(6)
+        .toArray();
+      res.send(result);
+    });
+
+    // all post data
+    app.get("/car", async (req, res) => {
+      const result = await carCollection.find().toArray();
+      res.send(result);
+    });
+
     console.log(
       "Pinged your deployment. You successfully connected to MongoDB!"
     );
