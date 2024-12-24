@@ -1,5 +1,6 @@
 require("dotenv").config();
 const express = require("express");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const cors = require("cors");
 const app = express();
 
@@ -8,7 +9,6 @@ const port = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-const { MongoClient, ServerApiVersion } = require("mongodb");
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASSWORD}@cluster0.yvlp9.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
@@ -46,7 +46,55 @@ async function run() {
 
     // all post data
     app.get("/car", async (req, res) => {
-      const result = await carCollection.find().toArray();
+      const email = req.query.email;
+      let query = {};
+      if (email) {
+        query = { "author.email": email };
+      }
+      console.log(query);
+
+      const result = await carCollection.find(query).toArray();
+      res.send(result);
+    });
+
+    // single post data
+    app.get("/car-details/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await carCollection.findOne(query);
+      res.send(result);
+    });
+
+    // update single data
+    app.get("/update/:id", async (req, res) => {
+      const id = req.params.id;
+      if (id) {
+        const query = { _id: new ObjectId(id) };
+        const result = await carCollection.findOne(query);
+        res.send(result);
+      }
+    });
+    // update single data
+    app.patch("/update/:id", async (req, res) => {
+      const id = req.params.id;
+      let newData = req.body;
+      console.log(newData, id);
+      const query = { _id: new ObjectId(id) };
+      const upDate = {
+        $set: {
+          ...newData,
+        },
+      };
+
+      const result = await carCollection.updateOne(query, upDate);
+      res.send(result);
+    });
+
+    // delete option
+    app.delete("/delete/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await carCollection.deleteOne(query);
       res.send(result);
     });
 
