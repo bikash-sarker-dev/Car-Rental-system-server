@@ -47,11 +47,11 @@ async function run() {
     // all post data
     app.get("/car", async (req, res) => {
       const email = req.query.email;
+
       let query = {};
       if (email) {
         query = { "author.email": email };
       }
-      console.log(query);
 
       const result = await carCollection.find(query).toArray();
       res.send(result);
