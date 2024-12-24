@@ -35,7 +35,7 @@ async function run() {
     });
 
     // resent post data
-    app.get("/resent-car", async (req, res) => {
+    app.get("/recent-car", async (req, res) => {
       const result = await carCollection
         .find()
         .sort({ $natural: 1 })
