@@ -2,12 +2,21 @@ require("dotenv").config();
 const express = require("express");
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const cors = require("cors");
+const jwt = require("jsonwebtoken");
+const cookieParser = require("cookie-parser");
 const app = express();
 
 const port = process.env.PORT || 5000;
 
-app.use(cors());
+app.use(
+  cors({
+    origin: ["http://localhost:5173"],
+    credentials: true,
+    optionalSuccessStatus: 200,
+  })
+);
 app.use(express.json());
+app.use(cookieParser());
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASSWORD}@cluster0.yvlp9.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
@@ -27,6 +36,33 @@ async function run() {
     await client.db("admin").command({ ping: 1 });
     const carCollection = client.db("carRentalDb").collection("car");
     const bookingCollection = client.db("carRentalDb").collection("booking");
+
+    // jwt login
+    app.post("/jwt", async (req, res) => {
+      const email = req.body;
+
+      const token = jwt.sign(email, process.env.ACCESS_TOKEN_KEY, {
+        expiresIn: "12h",
+      });
+
+      res
+        .cookie("token", token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+        })
+        .send({ success: true });
+    });
+    // logout
+    app.get("/logout", async (req, res) => {
+      res
+        .clearCookie("token", {
+          maxAge: 0,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+        })
+        .send({ success: true });
+    });
 
     // car post
     app.post("/car", async (req, res) => {
@@ -60,7 +96,6 @@ async function run() {
     // all searching data
     app.get("/search", async (req, res) => {
       const search = req.query.search;
-      console.log(search);
       let query = {
         carModel: {
           $regex: search,
