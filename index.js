@@ -26,6 +26,7 @@ async function run() {
     await client.connect();
     await client.db("admin").command({ ping: 1 });
     const carCollection = client.db("carRentalDb").collection("car");
+    const bookingCollection = client.db("carRentalDb").collection("booking");
 
     // car post
     app.post("/car", async (req, res) => {
@@ -47,7 +48,6 @@ async function run() {
     // all post data
     app.get("/car", async (req, res) => {
       const email = req.query.email;
-
       let query = {};
       if (email) {
         query = { "author.email": email };
@@ -95,6 +95,42 @@ async function run() {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
       const result = await carCollection.deleteOne(query);
+      res.send(result);
+    });
+
+    // booking relate every work
+    app.post("/car-booking", async (req, res) => {
+      const booking = req.body;
+      const result = await bookingCollection.insertOne(booking);
+
+      const id = booking.carId;
+      const query = { _id: new ObjectId(id) };
+      const carFind = await carCollection.findOne(query);
+
+      let newBookingCount = 0;
+      if (carFind.bookingCount) {
+        newBookingCount = carFind.bookingCount + 1;
+      } else {
+        newBookingCount = 1;
+      }
+
+      // update
+      const filter = { _id: new ObjectId(id) };
+      const upData = {
+        $set: {
+          bookingCount: newBookingCount,
+        },
+      };
+
+      const upDataResult = await carCollection.updateOne(filter, upData);
+
+      res.send(result);
+    });
+
+    app.get("/car-booking", async (req, res) => {
+      const email = req.query.email;
+      const query = { adminEmail: email };
+      const result = await bookingCollection.find(query).toArray();
       res.send(result);
     });
 
