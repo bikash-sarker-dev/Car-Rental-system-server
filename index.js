@@ -57,6 +57,21 @@ async function run() {
       res.send(result);
     });
 
+    // all searching data
+    app.get("/search", async (req, res) => {
+      const search = req.query.search;
+      console.log(search);
+      let query = {
+        carModel: {
+          $regex: search,
+          $options: "i",
+        },
+      };
+
+      const result = await carCollection.find(query).toArray();
+      res.send(result);
+    });
+
     // single post data
     app.get("/car-details/:id", async (req, res) => {
       const id = req.params.id;
@@ -117,8 +132,8 @@ async function run() {
       // update
       const filter = { _id: new ObjectId(id) };
       const upData = {
-        $set: {
-          bookingCount: newBookingCount,
+        $inc: {
+          bookingCount: 1,
         },
       };
 
