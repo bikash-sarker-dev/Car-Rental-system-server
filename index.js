@@ -29,6 +29,22 @@ const client = new MongoClient(uri, {
   },
 });
 
+const apiVerifyToken = (req, res, next) => {
+  const token = req.cookies?.token;
+  console.log(token);
+  if (!token) {
+    return res.status(401).send({ message: "unauthorized access" });
+  }
+  jwt.verify(token, process.env.ACCESS_TOKEN_KEY, (err, decoded) => {
+    if (err) {
+      return res.status(401).send({ message: "unauthorized access" });
+    }
+    req.user = decoded;
+  });
+
+  next();
+};
+
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
@@ -82,8 +98,17 @@ async function run() {
     });
 
     // all post data
-    app.get("/car", async (req, res) => {
+    app.get("/car", apiVerifyToken, async (req, res) => {
       const email = req.query.email;
+
+      // verifyToken my car
+      const verifyTokenEmail = req.user?.email;
+      if (verifyTokenEmail !== email) {
+        return res
+          .status(401)
+          .send({ message: "you are Unauthorized Access !" });
+      }
+
       let query = {};
       if (email) {
         query = { "author.email": email };
@@ -125,7 +150,7 @@ async function run() {
       }
     });
     // update single data
-    app.patch("/update/:id", async (req, res) => {
+    app.put("/update/:id", async (req, res) => {
       const id = req.params.id;
       let newData = req.body;
       console.log(newData, id);
@@ -149,20 +174,30 @@ async function run() {
     });
 
     // booking relate every work
-    app.post("/car-booking", async (req, res) => {
+    app.post("/car-booking", apiVerifyToken, async (req, res) => {
       const booking = req.body;
+      const email = booking.adminEmail;
+      // verifyToken my booking
+      console.log(email);
+      const verifyTokenEmail = req.user?.email;
+      if (verifyTokenEmail !== email) {
+        return res
+          .status(401)
+          .send({ message: "you are Unauthorized Access !" });
+      }
+
       const result = await bookingCollection.insertOne(booking);
 
       const id = booking.carId;
       const query = { _id: new ObjectId(id) };
       const carFind = await carCollection.findOne(query);
 
-      let newBookingCount = 0;
-      if (carFind.bookingCount) {
-        newBookingCount = carFind.bookingCount + 1;
-      } else {
-        newBookingCount = 1;
-      }
+      // let newBookingCount = 0;
+      // if (carFind.bookingCount) {
+      //   newBookingCount = carFind.bookingCount + 1;
+      // } else {
+      //   newBookingCount = 1;
+      // }
 
       // update
       const filter = { _id: new ObjectId(id) };
@@ -178,8 +213,14 @@ async function run() {
     });
 
     // my booking data get and show
-    app.get("/car-booking", async (req, res) => {
+    app.get("/car-booking", apiVerifyToken, async (req, res) => {
       const email = req.query.email;
+      const verifyTokenEmail = req.user?.email;
+      if (verifyTokenEmail !== email) {
+        return res
+          .status(401)
+          .send({ message: "you are Unauthorized Access !" });
+      }
       const query = { adminEmail: email };
       const result = await bookingCollection.find(query).toArray();
       res.send(result);
