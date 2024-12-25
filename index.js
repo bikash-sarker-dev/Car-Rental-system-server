@@ -127,10 +127,28 @@ async function run() {
       res.send(result);
     });
 
+    // my booking data get and show
     app.get("/car-booking", async (req, res) => {
       const email = req.query.email;
       const query = { adminEmail: email };
       const result = await bookingCollection.find(query).toArray();
+      res.send(result);
+    });
+
+    // booking status change or mortify
+    app.patch("/car-booking/:id", async (req, res) => {
+      const id = req.params.id;
+      console.log(id);
+      let data = req.body;
+      const query = { _id: new ObjectId(id) };
+      console.log(data);
+
+      const updatePatchData = {
+        $set: {
+          bookingStatus: data.status,
+        },
+      };
+      const result = await bookingCollection.updateOne(query, updatePatchData);
       res.send(result);
     });
 
