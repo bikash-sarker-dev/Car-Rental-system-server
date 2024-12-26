@@ -10,7 +10,10 @@ const port = process.env.PORT || 5000;
 
 app.use(
   cors({
-    origin: ["http://localhost:5173"],
+    origin: [
+      "http://localhost:5173",
+      "https://cars-rental-systems.netlify.app",
+    ],
     credentials: true,
     optionalSuccessStatus: 200,
   })
@@ -31,7 +34,9 @@ const client = new MongoClient(uri, {
 
 const apiVerifyToken = (req, res, next) => {
   const token = req.cookies?.token;
+  const email = req.query.email;
   console.log(token);
+
   if (!token) {
     return res.status(401).send({ message: "unauthorized access" });
   }
@@ -48,8 +53,9 @@ const apiVerifyToken = (req, res, next) => {
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
-    await client.connect();
-    await client.db("admin").command({ ping: 1 });
+    // await client.connect();
+    // await client.db("admin").command({ ping: 1 });
+
     const carCollection = client.db("carRentalDb").collection("car");
     const bookingCollection = client.db("carRentalDb").collection("booking");
 
@@ -70,10 +76,10 @@ async function run() {
         .send({ success: true });
     });
     // logout
-    app.get("/logout", async (req, res) => {
+    app.post("/logout", async (req, res) => {
       res
         .clearCookie("token", {
-          maxAge: 0,
+          httpOnly: true,
           secure: process.env.NODE_ENV === "production",
           sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
         })
@@ -100,8 +106,8 @@ async function run() {
     // all post data
     app.get("/car", apiVerifyToken, async (req, res) => {
       const email = req.query.email;
+      console.log(email);
 
-      // verifyToken my car
       const verifyTokenEmail = req.user?.email;
       if (verifyTokenEmail !== email) {
         return res
@@ -178,7 +184,7 @@ async function run() {
       const booking = req.body;
       const email = booking.adminEmail;
       // verifyToken my booking
-      console.log(email);
+
       const verifyTokenEmail = req.user?.email;
       if (verifyTokenEmail !== email) {
         return res
@@ -256,9 +262,9 @@ async function run() {
       res.send(result);
     });
 
-    console.log(
-      "Pinged your deployment. You successfully connected to MongoDB!"
-    );
+    // console.log(
+    //   "Pinged your deployment. You successfully connected to MongoDB!"
+    // );
   } finally {
     // Ensures that the client will close when you finish/error
     // await client.close();
